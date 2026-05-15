@@ -177,6 +177,10 @@ public class DWorldUnity : MonoBehaviour
     Texture2D whiteTex;
     Texture2D circleTex;
     Texture2D softCircleTex;
+    AudioSource musicSource;
+    AudioSource sfxSource;
+    AudioClip musicClip;
+    AudioClip deathClip;
     GUIStyle titleStyle;
     GUIStyle labelStyle;
     Matrix4x4 oldMatrix;
@@ -228,11 +232,54 @@ public class DWorldUnity : MonoBehaviour
         floorPulse = Random.value * Mathf.PI * 2f;
         BuildTextures();
         BuildStyles();
+        SetupAudio();
         if (Camera.main != null)
         {
             Camera.main.clearFlags = CameraClearFlags.SolidColor;
             Camera.main.backgroundColor = Bg;
         }
+    }
+
+    void SetupAudio()
+    {
+        musicClip = Resources.Load<AudioClip>("DWorldAudio/LOST");
+        deathClip = Resources.Load<AudioClip>("DWorldAudio/myinstants");
+
+        musicSource = gameObject.AddComponent<AudioSource>();
+        musicSource.loop = true;
+        musicSource.playOnAwake = false;
+        musicSource.volume = musicVolume;
+
+        sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.loop = false;
+        sfxSource.playOnAwake = false;
+        sfxSource.volume = 1f;
+
+        PlayMusic();
+    }
+
+    void PlayMusic()
+    {
+        if (musicClip == null || musicSource == null)
+            return;
+
+        musicSource.clip = musicClip;
+        musicSource.volume = musicVolume;
+        if (!musicSource.isPlaying)
+            musicSource.Play();
+    }
+
+    void StopMusic()
+    {
+        if (musicSource != null && musicSource.isPlaying)
+            musicSource.Stop();
+    }
+
+    void PlayDeathSound()
+    {
+        StopMusic();
+        if (deathClip != null && sfxSource != null)
+            sfxSource.PlayOneShot(deathClip);
     }
 
     void BuildTextures()
@@ -865,6 +912,7 @@ public class DWorldUnity : MonoBehaviour
             isDying = true;
             deathAnimTimer = 0.8f;
             deathDelayTimer = 1f;
+            PlayDeathSound();
         }
     }
 
@@ -890,6 +938,7 @@ public class DWorldUnity : MonoBehaviour
             regenTimer = PlayerRegenTime;
         }
 
+        PlayMusic();
         walls.Clear();
         gates.Clear();
         robots.Clear();
@@ -1332,6 +1381,8 @@ public class DWorldUnity : MonoBehaviour
         {
             float rel = Mathf.Clamp(mouse.x - VolSlider.x, 0f, VolSlider.width);
             musicVolume = rel / VolSlider.width;
+            if (musicSource != null)
+                musicSource.volume = musicVolume;
         }
     }
 
